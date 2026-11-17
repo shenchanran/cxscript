@@ -9,7 +9,7 @@
 // @antifeature:zh-TW payment  腳本會請求第三方收費題庫進行答題，您可以選擇付費或停用答案功能
 // @antifeature:en payment  The script will request a third-party paid question bank to answer questions. You can choose to pay or disable the answering function.
 // @namespace    申禅姌
-// @version      3.0.7
+// @version      3.0.8
 // @author       申禅姌
 // @run-at       document-end
 // @storageName  申禅姌
@@ -1885,7 +1885,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>超星刷课工具</title>
-    <link rel="stylesheet" href="${host}assets/css/bootstrap.min-1.css" />
+    <link rel="stylesheet" href="${host}assets/css/bootstrap.min-1.css" 
+    onerror="this.onerror = null; this.href = 'https://cdn.staticfile.net/bootstrap/4.6.2/css/bootstrap.min.css';"
+    />
 </head>
 <style>
     @font-face {
