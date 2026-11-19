@@ -9,7 +9,7 @@
 // @antifeature:zh-TW payment  腳本會請求第三方收費題庫進行答題，您可以選擇付費或停用答案功能
 // @antifeature:en payment  The script will request a third-party paid question bank to answer questions. You can choose to pay or disable the answering function.
 // @namespace    申禅姌
-// @version      3.0.8
+// @version      3.0.9
 // @author       申禅姌
 // @run-at       document-end
 // @storageName  申禅姌
@@ -4425,9 +4425,9 @@
                     addLog('选择题没有选项，请联系客服', 'red')
                     return
                 }
-                if (realOptions.length == 2 && panDuan(realOptions[0]) && panDuan(realOptions[1])) {
-                    type = 3
-                }
+                // if (realOptions.length == 2 && panDuan(realOptions[0]) && panDuan(realOptions[1])) {
+                //     type = 3
+                // }
             }
             if (type == 2) {
                 answerBox = [...questionBox.querySelectorAll('.Answer')]
