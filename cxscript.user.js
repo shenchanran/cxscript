@@ -9,7 +9,7 @@
 // @antifeature:zh-TW payment  腳本會請求第三方收費題庫進行答題，您可以選擇付費或停用答案功能
 // @antifeature:en payment  The script will request a third-party paid question bank to answer questions. You can choose to pay or disable the answering function.
 // @namespace    申禅姌
-// @version      3.0.9
+// @version      3.1.0
 // @author       申禅姌
 // @run-at       document-end
 // @storageName  申禅姌
@@ -2565,13 +2565,13 @@
                 logs.addLog('您开启了“非任务点”功能，程序的运行时间可能比平时更长，请耐心等待', 'orange');
                 let page = 0
                 while (++page) {
-                    let noMissionUrl = $siteHost.replace('mooc1.', 'stat2-ans.').replace('mooc.', 'stat2-ans.') + '/stat2/chapter-exam/s/tests/data?clazzid=' + classId + '&courseid=' + courseId + '&ut=s&page=' + page + '&pageSize=200'
+                    let noMissionUrl = $siteHost.replace('mooc1-2.', 'stat2-ans.').replace('mooc1.', 'stat2-ans.').replace('mooc.', 'stat2-ans.') + '/stat2/chapter-exam/s/tests/data?clazzid=' + classId + '&courseid=' + courseId + '&ut=s&page=' + page + '&pageSize=200'
                     try {
                         let noMissionResult = await request({ 'url': noMissionUrl }),
                             noMissionJson = JSON.parse(noMissionResult.responseText).data.results;
                         for (let i = 0; i < noMissionJson.length; i++) {
                             let s = noMissionJson[i];
-                            if (s.isNonJob && !['已完成', '待批阅', '已保存'].includes(s.statusStr)) {
+                            if ((s.isNonJob && !['已完成', '待批阅', '已保存'].includes(s.statusStr))||['待重做'].includes(s.statusStr)) {
                                 pointList.push(s.chapterId + '');
                             }
                         }
