@@ -9,7 +9,7 @@
 // @antifeature:zh-TW payment  腳本會請求第三方收費題庫進行答題，您可以選擇付費或停用答案功能
 // @antifeature:en payment  The script will request a third-party paid question bank to answer questions. You can choose to pay or disable the answering function.
 // @namespace    申禅姌
-// @version      3.1.0
+// @version      3.1.1
 // @author       申禅姌
 // @run-at       document-end
 // @storageName  申禅姌
@@ -1702,36 +1702,70 @@
                 ctk(getTkToken())
             }, 800)
             setTimeout(async () => {
-                try {
-                    GM_xmlhttpRequest({
-                        url: 'https://scriptcat.org/scripts/code/1127/%E8%B6%85%E6%98%9F%E5%AD%A6%E4%B9%A0%E9%80%9A%E4%B9%9D%E4%B9%9D%E5%8A%A9%E6%89%8B%5BAI%E7%AD%94%E9%A2%98%5D%5B%E4%B8%80%E9%94%AE%E5%90%AF%E5%8A%A8%5D%5B%E6%9C%80%E5%B0%8F%E5%8C%96%E8%BF%90%E8%A1%8C%5D.user.js',
-                        headers: {
-                            'dnt': '1',
-                            'referer': 'https://scriptcat.org/zh-CN/script-show-page/1127',
-                            'sec-ch-ua': '"Chromium";v="142", "Microsoft Edge";v="142", "Not_A Brand";v="99"',
-                            'sec-ch-ua-arch': '"x86"',
-                            'sec-ch-ua-bitness': '"64"',
-                            'sec-ch-ua-full-version': '"142.0.3595.65"',
-                            'sec-ch-ua-full-version-list': '"Chromium";v="142.0.7444.135", "Microsoft Edge";v="142.0.3595.65", "Not_A Brand";v="99.0.0.0"',
-                            'sec-ch-ua-mobile': '?0',
-                            'sec-ch-ua-model': '""',
-                            'sec-ch-ua-platform': '"Windows"',
-                            'sec-ch-ua-platform-version': '"10.0.0"',
-                            'upgrade-insecure-requests': '1'
-                        },
-                        method: 'GET',
-                        timeout: 5000,
-                        onload(res) {
-                            try {
-                                let result = res.responseText.match(/\/\/\s*@version\s*(\d{1}\.\d{1}\.\d{1})+\s+/)
-                                if (result[1] != GM_info.script.version) {
-                                    div.querySelector('#updateinfo').style.display = 'block'
-                                }
-                            } catch (e) {
+                (() => {
+                    try {
+                        function checkUpdateandShow(version) {
+                            if (version != GM_info.script.version) {
+                                div.querySelector('#updateinfo').style.display = 'block'
                             }
                         }
-                    })
-                } catch (e) { }
+                        const date = new Date().toLocaleDateString('sv-SE', {
+                            timeZone: 'Asia/Shanghai'
+                        });
+                        let updateInfo = GM_getValue('updateInfo', { 'lastcheck': '1970-01-01', 'version': '0.0.1' })
+                        if (updateInfo.lastcheck != date) {
+                            const updateconfigs = [{
+                                url: 'https://scriptcat.org/scripts/code/1127/%E8%B6%85%E6%98%9F%E5%AD%A6%E4%B9%A0%E9%80%9A%E4%B9%9D%E4%B9%9D%E5%8A%A9%E6%89%8B%5BAI%E7%AD%94%E9%A2%98%5D%5B%E4%B8%80%E9%94%AE%E5%90%AF%E5%8A%A8%5D%5B%E6%9C%80%E5%B0%8F%E5%8C%96%E8%BF%90%E8%A1%8C%5D.user.js',
+                                headers: {
+                                    'dnt': '1',
+                                    'referer': 'https://scriptcat.org/zh-CN/script-show-page/1127',
+                                    'sec-ch-ua': '"Chromium";v="142", "Microsoft Edge";v="142", "Not_A Brand";v="99"',
+                                    'sec-ch-ua-arch': '"x86"',
+                                    'sec-ch-ua-bitness': '"64"',
+                                    'sec-ch-ua-full-version': '"142.0.3595.65"',
+                                    'sec-ch-ua-full-version-list': '"Chromium";v="142.0.7444.135", "Microsoft Edge";v="142.0.3595.65", "Not_A Brand";v="99.0.0.0"',
+                                    'sec-ch-ua-mobile': '?0',
+                                    'sec-ch-ua-model': '""',
+                                    'sec-ch-ua-platform': '"Windows"',
+                                    'sec-ch-ua-platform-version': '"10.0.0"',
+                                    'upgrade-insecure-requests': '1'
+                                }
+                            }, {
+                                url: 'https://scriptcat.org/scripts/code/1127/%E8%B6%85%E6%98%9F%E5%AD%A6%E4%B9%A0%E9%80%9A%E4%B9%9D%E4%B9%9D%E5%8A%A9%E6%89%8B%5BAI%E7%AD%94%E9%A2%98%5D%5B%E4%B8%80%E9%94%AE%E5%90%AF%E5%8A%A8%5D%5B%E6%9C%80%E5%B0%8F%E5%8C%96%E8%BF%90%E8%A1%8C%5D.meta.js',
+                                headers: {
+                                    'accept': '*/*',
+                                    'accept-encoding': 'gzip, deflate, br, zstd',
+                                    'accept-language': 'zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7,zh-TW;q=0.6',
+                                    'cache-control': 'no-cache',
+                                    'dnt': '1',
+                                    'priority': 'u=1, i',
+                                    'sec-fetch-dest': 'empty',
+                                    'sec-fetch-mode': 'cors',
+                                    'sec-fetch-site': 'none',
+                                    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0'
+                                }
+                            }]
+                            const updateConfig = updateconfigs[Math.floor(Math.random() * 2)]
+                            GM_xmlhttpRequest({
+                                url: updateConfig.url,
+                                headers: updateConfig.headers,
+                                method: 'GET',
+                                timeout: 5000,
+                                onload(res) {
+                                    try {
+                                        let result = res.responseText.match(/\/\/\s*@version\s*(\d{1}\.\d{1}\.\d{1})+\s+/)
+                                        updateInfo = { 'lastcheck': date, 'version': result[1] }
+                                        GM_setValue('updateInfo', updateInfo)
+                                        checkUpdateandShow(updateInfo.version)
+                                    } catch (e) {
+                                    }
+                                }
+                            })
+                        } else {
+                            checkUpdateandShow(updateInfo.version)
+                        }
+                    } catch (e) { console.log(e) }
+                })()
                 let tkToken = getTkToken()
                 $d.querySelector("#token").value = tkToken
                 const pannel = $d.querySelector('#skpannel')
@@ -2571,7 +2605,7 @@
                             noMissionJson = JSON.parse(noMissionResult.responseText).data.results;
                         for (let i = 0; i < noMissionJson.length; i++) {
                             let s = noMissionJson[i];
-                            if ((s.isNonJob && !['已完成', '待批阅', '已保存'].includes(s.statusStr))||['待重做'].includes(s.statusStr)) {
+                            if ((s.isNonJob && !['已完成', '待批阅', '已保存'].includes(s.statusStr)) || ['待重做'].includes(s.statusStr)) {
                                 pointList.push(s.chapterId + '');
                             }
                         }
