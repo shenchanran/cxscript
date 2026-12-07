@@ -9,7 +9,7 @@
 // @antifeature:zh-TW payment  腳本會請求第三方收費題庫進行答題，您可以選擇付費或停用答案功能
 // @antifeature:en payment  The script will request a third-party paid question bank to answer questions. You can choose to pay or disable the answering function.
 // @namespace    申禅姌
-// @version      3.1.2
+// @version      3.1.3
 // @author       申禅姌
 // @run-at       document-end
 // @storageName  申禅姌
@@ -513,7 +513,7 @@
         getCookie = name => `; ${document.cookie}`.split(`; ${name}=`).pop().split(';').shift(),
         $uid = getCookie('UID') || getCookie('_uid') || $s['uid'],
         // 自己封装的仿layer弹窗，因为从外部调用js可能受网络影响
-        $layer = (info, title = '提示', callback = false) => {
+        $layer = (info, title = '提示', callback = false, cancel = false) => {
             GM_addStyle(`.shadow {
         position: absolute;
         top: -20px;
@@ -579,42 +579,56 @@
     .alert .buttons span:hover {
         opacity: .9;
         text-decoration: none;
-    }`)
-            const body = $d.body;
-            const shadow = $d.createElement('div');
-            const alert = $d.createElement('div');
-            const alertHead = $d.createElement('div');
-            const alertBody = $d.createElement('div');
-            const closeFunction = () => {
-                shadow.remove();
-                alert.remove();
-            }
-            shadow.classList.add('shadow');
-            alert.classList.add('alert');
-            alertHead.classList.add('alertHead');
-            alertBody.classList.add('alertBody');
-            alertHead.innerHTML = title
-            alertBody.innerHTML = info;
-            alert.appendChild(alertHead)
-            alert.appendChild(alertBody)
-            const buttons = $d.createElement('div');
-            const button = $d.createElement('span');
-            buttons.classList.add('buttons');
-            button.classList.add('button');
-            button.innerHTML = '确定';
-            if (callback !== false) {
-                button.addEventListener('click', () => {
-                    closeFunction()
-                    callback()
-                });
-            } else {
-                button.addEventListener('click', closeFunction);
-            }
-            buttons.appendChild(button);
-            alert.appendChild(buttons)
-            body.appendChild(shadow);
-            body.appendChild(alert);
-            return true
+            }`)
+            return new Promise((s, f) => {
+                const body = $d.body;
+                const shadow = $d.createElement('div');
+                const alert = $d.createElement('div');
+                const alertHead = $d.createElement('div');
+                const alertBody = $d.createElement('div');
+                const closeFunction = (result) => {
+                    shadow.remove();
+                    alert.remove();
+                    s(result);
+                }
+                shadow.classList.add('shadow');
+                alert.classList.add('alert');
+                alertHead.classList.add('alertHead');
+                alertBody.classList.add('alertBody');
+                alertHead.innerHTML = title
+                alertBody.innerHTML = info;
+                alert.appendChild(alertHead)
+                alert.appendChild(alertBody)
+                const buttons = $d.createElement('div');
+                buttons.classList.add('buttons');
+                const button = $d.createElement('span');
+                button.classList.add('button');
+                button.innerHTML = '确定';
+                if (callback !== false) {
+                    button.addEventListener('click', () => {
+                        callback()
+                        closeFunction(true)
+                    });
+                } else {
+                    button.addEventListener('click', () => {
+                        closeFunction(true)
+                    });
+                }
+                buttons.appendChild(button);
+                if (cancel !== false) {
+                    const button2 = $d.createElement('span');
+                    button2.classList.add('button');
+                    button2.innerHTML = '取消';
+                    button2.addEventListener('click', () => {
+                        closeFunction(false)
+                    });
+                    buttons.appendChild(button2);
+                }
+                alert.appendChild(buttons)
+                body.appendChild(shadow);
+                body.appendChild(alert);
+            })
+
         },
         // 根据ascii排序数组元素
         $ascii = (str) => {
@@ -792,7 +806,7 @@
                     data.headers = {}
                 }
                 data.headers['Accept-Language'] = 'zh-CN,zh;q=0.9';
-                data.onload = function (res) {
+                data.onload = async function (res) {
                     if (res.responseText.includes('<title>用户登录</title>')) {
                         // 请求后跳转到登录页，说明cookie出现异常（此问题易出现在篡改猴5.2.0版本与同期部分篡改猴beta版）
                         if (isSameDomain(data.url, $l)) {
@@ -814,8 +828,10 @@
                                 }
                             }
                             xhr.onerror = function () {
-                                alert('登录状态失效，请重新登陆超星\n反馈群：' + $qqgroup);
-                                $w.location.href = $protocol + $w.location.host.replace(/mooc(.*?)\./ig, 'passport2.') + '/login?fid=&newversion=true&refer=' + encodeURIComponent($l)
+                                $layer('登录状态失效，请重新登陆超星<br>反馈群：' + $qqgroup, '超星学习通九九助手', () => {
+                                    $w.location.href = $protocol + $w.location.host.replace(/mooc(.*?)\./ig, 'passport2.') + '/login?fid=&newversion=true&refer=' + encodeURIComponent($l)
+                                });
+
                             }
                             xhr.timeout = data.timeout
                             if (method === 'POST' && data.data) {
@@ -829,7 +845,7 @@
                                 xhr.send()
                             }
                         } else if (GM_info.scriptHandler == "Tampermonkey" && ['5.2.6195', '5.2.6196', '5.2.6197', '5.2.6198', '5.2.6199', '5.2.6200', '5.2.0'].includes(GM_info.version)) {
-                            if (confirm(`您正在使用的油猴插件版本为测试版：${GM_info.version}\n该版本存在未修复的问题，无法稳定的运行此脚本，请使用脚本猫\n点击确定前往脚本猫官网\n反馈群：` + $qqgroup)) {
+                            if (await $layer(`您正在使用的油猴插件版本为测试版：${GM_info.version}<br>该版本存在未修复的问题，无法稳定的运行此脚本，请使用脚本猫<br>点击确定前往脚本猫官网<br>反馈群：` + $qqgroup, '超星学习通九九助手', undefined, true)) {
                                 $w.location.href = 'https://scriptcat.org/zh-CN/'
                             } else {
                                 success(false)
@@ -839,7 +855,7 @@
                         success(res)
                     }
                 }
-                data.onerror = function (e) {
+                data.onerror = async function (e) {
                     const hosts = data.url.match(/^http(s)?:\/\/(.*?)\//)
                     if (hosts && hosts.length > 0) {
                         let host = hosts[0].replace(/^http(s)?:\/\//, '').replace('\/', '');
@@ -855,7 +871,7 @@
                     if (!$l.includes('chaoxing.com')) {
                         let classId = $s['clazzid'] || $s['classid'] || $s['classId'] || $s['classId'],
                             courseId = $s['courseid'] || $s['courseId'];
-                        if (confirm('检测到您使用的是学校定制学习通，可能会出现使用问题\n可以尝试切换到学习通官方页面（需要重新登陆），是否切换？')) {
+                        if (await $layer('检测到您使用的是学校定制学习通，可能会出现使用问题<br>可以尝试切换到学习通官方页面（需要重新登陆），是否切换？', '超星学习通九九助手', undefined, true)) {
                             $w.location.href = 'http://passport2.chaoxing.com/login?refer=http%3A%2F%2Fmooc1.chaoxing.com%2Fvisit%2Fstucoursemiddle%3Fcourseid%3D' + courseId + '%26clazzid%3D' + classId + '%26vc%3D1%26ismooc2%3D1%26v%3D2%26r%3D1&newversion=true&_blank=0';
                         }
                     }
@@ -971,7 +987,7 @@
             }
             const scriptNum = $w.checkConcurrency.length
             if (scriptNum > 1) {
-                alert(`【超星学习通九九助手】\n\n请勿多开此脚本，您开启了${scriptNum}个，请删除多余脚本\n\n请检查您是否同时安装了多个相同的脚本\n是否同时安装了多个脚本管理器：脚本猫、暴力猴、油猴等\n是否有脚本管理器插件被归档至扩展按钮中`);
+                $layer(`请勿多开此脚本，您开启了${scriptNum}个，请删除多余脚本<br>请检查您是否同时安装了多个相同的脚本<br>是否同时安装了多个脚本管理器：脚本猫、暴力猴、油猴等<br>是否有脚本管理器插件被归档至扩展按钮中`, '超星学习通九九助手');
                 return true;
             }
             return false;
@@ -1247,7 +1263,7 @@
                                         }
                                     }, 200)
                                 } else {
-                                    alert(result.msg)
+                                    $layer(result.msg, '超星学习通九九助手')
                                     weChatBtn.innerHTML = '微信登录(请重试)'
                                 }
                             } catch (e) {
@@ -1287,14 +1303,14 @@
                 let shost
                 async function r(i, success) {
                     if (i >= hostList.length) {
-                        let z = confirm('【超星学习通九九助手】\n所有服务器均不可用，请稍后刷新重试或尝试更换网络\n请不要使用翻墙软件\n如果仍无法使用，请点击“取消”按钮自动前往更新脚本\nQQ反馈群：' + $qqgroup);
+                        let z = await $layer('所有题库服务器均不可用，请稍后刷新重试或尝试更换网络<br>请不要使用翻墙软件<br>如果仍无法使用，请点击“取消”按钮自动前往更新脚本<br>>QQ反馈群：' + $qqgroup, '超星学习通九九助手', undefined, true);
                         if (!z) {
                             $w.top.location.href = 'http://f12.cx'
                         }
                         fail()
                         return
                     }
-                    await brequest({ "url": hostList[i] + 'api/status?version=' + $version, timeout: 3e3 }).then((checkResult) => {
+                    await brequest({ "url": hostList[i] + 'api/status?version=' + $version, timeout: 3e3 }).then(async (checkResult) => {
                         if (!checkResult) {
                             i++
                             r(i, success)
@@ -1303,10 +1319,10 @@
                             shost = host
                             s(success)
                         } else if (checkResult.status == 'f') {
-                            alert('【超星学习通九九助手】服务器暂停服务，请耐心等待恢复\n' + checkResult.info);
+                            $layer('服务器暂停服务，请耐心等待恢复<br>' + checkResult.info, '超星学习通九九助手');
                             fail()
                         } else if (checkResult.status == 'u') {
-                            let l = confirm('【超星学习通九九助手】当前脚本有新版本，点击确定前往更新\n交流群：' + $qqgroup);
+                            let l = await $layer('当前脚本有新版本，点击确定前往更新<br>交流群：' + $qqgroup, '超星学习通九九助手', undefined, true);
                             if (l) {
                                 $w.top.location.href = checkResult.url
                                 fail()
@@ -1322,7 +1338,7 @@
                 async function s(success) {
                     sTryTime += 1
                     if (sTryTime > 4) {
-                        alert('【超星学习通九九助手】token注册失败，请刷新页面重试\nQQ反馈群:' + $qqgroup)
+                        $layer('token注册失败，请刷新页面重试<br>>QQ反馈群:' + $qqgroup, '超星学习通九九助手')
                         fail()
                     }
                     let token = getTkToken(),
@@ -1383,7 +1399,7 @@
                     let token = getCookie('Token')
                     if (token) {
                         GM_setValue('waitForLogin', token)
-                        alert('题库登陆成功，请回到刷课页面')
+                        $layer('题库登陆成功，请回到刷课页面', '超星学习通九九助手')
                     }
                 }
             }
@@ -1541,7 +1557,7 @@
                     if (classId && courseId && enc) {
                         $w.location.href = `/mooc-ans/work/getAllWork?classId=${classId}&courseId=${courseId}&enc=${enc}`
                     } else {
-                        alert('【超星学习通九九助手】\n无法跳转作业页面，请联系客服')
+                        $layer('无法跳转作业页面，请加群反馈：' + $qqgroup, '超星学习通九九助手')
                     }
                 } else {
                     $d.querySelector('.workTip').previousSibling.click()
@@ -1582,12 +1598,12 @@
         }
         div.setAttribute("id", "skpannel")
         if (/Android/i.test(navigator.userAgent) && !/Edg/i.test(navigator.userAgent)) {
-            let a = confirm('【超星学习通九九助手】\n\n您可能正在使用手机浏览器\n我们不保证脚本能正常运行\n也不保证学习成绩\n建议使用edge手机端浏览器\n点击确定前往下载、点击取消关闭此窗口')
+            let a = await $layer('您可能正在使用手机浏览器<br>我们不保证脚本能正常运行<br>也不保证学习成绩<br>建议使用edge手机端浏览器<br>点击确定前往下载、点击取消关闭此窗口', '超星学习通九九助手')
             if (a) {
                 $w.location.href = 'https://f12.cx/#edge'
             }
         } else if (/EdgA/i.test(navigator.userAgent)) {
-            alert('【超星学习通九九助手】\n\n您可能正在使用edge手机浏览器\n我们不保证脚本能在后台正常挂机\n不同手机的后台策略不同，可能在您回到桌面后会自动暂停\n如遇问题请刷新页面或更换为电脑浏览器')
+            $layer('您可能正在使用edge手机浏览器<br>我们不保证脚本能在后台正常挂机<br>不同手机的后台策略不同，可能在您回到桌面后会自动暂停<br>如遇问题请刷新页面或更换为电脑浏览器', '超星学习通九九助手')
         }
         div.innerHTML = `<div id="skshadow" style="
         width: 100%;
@@ -1868,7 +1884,7 @@
         $w.wait = false;
         // 某些脚本在某些脚本插件运行时会导致此脚本版本号异常
         if (!$version || $version == '' || $version == undefined) {
-            alert('请关闭其他同类型脚本，否则此脚本无法正常运行');
+            $layer('请关闭其他同类型脚本，否则此脚本无法正常运行', '超星学习通九九助手');
         }
         $d.getElementsByTagName('body')[0].innerHTML = '加载中。。。<br><br>如遇脚本异常，请尝试<a href="http://f12.cx">从脚本官网重新安装脚本</a>或者<a href="https://scriptcat.org/zh-CN/script-show-page/1127">从第三方更新脚本</a>';
         let beisu = 1,
@@ -2343,7 +2359,7 @@
                     safeafew = now
                     ctk(tkToken)
                 } else {
-                    $layer('<p style="text-indent: 2em;">如果答题次数有问题，可能是您正在使用的token不是正确token</p><p style="text-indent: 2em;">更换设备、浏览器或者清空浏览器数据会导致token丢失，脚本会自动为您生成一个新Token。</p><p style="text-indent: 2em;">如果想找回之前的Token，请查看您的微信或支付宝付款记录，在商品名中有充值过的Token。</p><p style="text-indent: 2em;">如果您之前的Token绑定过QQ或微信，请直接访问<a href="' + host + '" target="_blank">题库官网</a>并使用绑定的账号登录，即可找回原Token。</p><p style="text-indent: 2em;">找回Token后请将Token复制到当前页面的Token输入框，然后点击保存按钮。</p><p style="text-indent: 2em;color:green;">为新Token绑定微信可以获得免费的100答题次数</p>')
+                    $layer('<p style="text-indent: 2em;">如果答题次数有问题，可能是您正在使用的token不是正确token</p><p style="text-indent: 2em;">更换设备、浏览器或者清空浏览器数据会导致token丢失，脚本会自动为您生成一个新Token。</p><p style="text-indent: 2em;">如果想找回之前的Token，请查看您的微信或支付宝付款记录，在商品名中有充值过的Token。</p><p style="text-indent: 2em;">如果您之前的Token绑定过微信，请直接访问<a href="' + host + '" target="_blank">题库官网</a>并使用绑定的账号登录，即可找回原Token。</p><p style="text-indent: 2em;">找回Token后请将Token复制到当前页面的Token输入框，然后点击保存按钮。</p><p style="text-indent: 2em;color:green;">为新Token绑定微信可以获得免费的100答题次数</p>')
                 }
             }
             wicButton.onclick = function () {
@@ -2430,7 +2446,7 @@
             }
             let $fid = getCookie('fid') || false
             if (!classId || !courseId) {
-                alert('参数不全，请重新进入此页面');
+                $layer('参数不全，请重新进入此页面', '超星学习通九九助手');
                 return;
             }
             const jkdata = GM_getValue('jkdata', {})
@@ -2626,7 +2642,7 @@
                     let nowHour = new Date().getHours();
                     if (nowHour < 6 && !$w.told) {
                         $w.told = true;
-                        $layer('夜间学习会导致学习进度被清空');
+                        $layer('夜间学习可能导致学习进度被清空');
                     }
                 } catch (e) { console.log(e); }
                 if ($w.chuangguan) {
@@ -2882,7 +2898,7 @@
                                                 GM_setValue('timelong', timelong);
                                                 if (timelong['u' + $uid].time / 60 >= 18) {
                                                     if (!$w.timeTold) {
-                                                        $layer('您今日学习时间过长，继续学习会清除进度');
+                                                        $layer('您今日学习时间过长，继续学习可能会清除进度');
                                                     }
                                                     $w.timeTold = true;
                                                 }
@@ -3726,7 +3742,7 @@
     // 考试前等待页面
     else if ($l.includes('examcode/examnotes') || $l.includes('exam-ans/exam/test?')) {
         if (GM_getValue('tkLeft', 0) < 100) {
-            alert('【超星学习通九九助手】\n题库剩余次数过少，可能会导致考试过程中答题中断，请注意');
+            $layer('题库剩余次数过少，可能会导致考试过程中答题中断，请注意', '超星学习通九九助手');
         }
     }
     // 考试作答页面,旧版页面自动跳转到新版,新版页面自动跳转到整卷预览页面
@@ -3778,7 +3794,7 @@
         async function main() {
             try {
                 if ($w.maxtime < 30) {
-                    alert("【超星学习通九九助手】\n考试剩余不到30秒，此试卷之前被打开过，现在时间已经耗尽，脚本不保证作答成绩")
+                    $layer("考试剩余不到30秒，此试卷之前被打开过，现在时间已经耗尽，脚本不保证作答成绩", '超星学习通九九助手')
                 }
                 setInterval(e => {
                     if ($w.maxtime < 60 && $w.maxtime > 20) {
@@ -3786,7 +3802,7 @@
                     }
                 }, 500)
                 $w.timeOverSubmitTest = () => {
-                    alert("【超星学习通九九助手】\n考试时间已经耗尽")
+                    $layer("考试时间已经耗尽", '超星学习通九九助手')
                     $d.querySelector("#timeOver").value = false
                     $w.maxtime = 2
                 }
@@ -3958,15 +3974,12 @@
             return
         }
         popup.setToken(token)
-        if (!confirm('【超星学习通九九助手】\n点击确定开始作答考试')) {
-            return;
-        }
-        main()
+        await $layer('点击确定开始作答考试', '超星学习通九九助手', main, true)
     }
     else if ($l.includes('mooc2/work/list?') || $l.includes('mooc-ans/mooc2/work/dowork?')) {
         let classId = $s['clazzid'] || $s['classid'] || $s['classId'] || $s['classId'],
             courseId = $s['courseid'] || $s['courseId'];
-        if (confirm('【超星学习通九九助手】\n使用此脚本刷作业需要将页面切换为旧版学习通，是否切换？')) {
+        if (await $layer('使用此脚本刷作业需要将页面切换为旧版学习通，是否切换？', '超星学习通九九助手', undefined, true)) {
             GM_setValue('directToWork', true);
             $w.top.location.href = $protocol + $w.location.host.replace(/^.*?\./ig, 'mooc1.') + '/visit/stucoursemiddle?courseid=' + courseId + '&clazzid=' + classId;
         }
@@ -4177,10 +4190,7 @@
             return
         }
         popup.setToken(token)
-        if (!confirm('【超星学习通九九助手】\n点击确定开始作答作业')) {
-            return;
-        }
-        main()
+        $layer('点击确定开始作答作业', '超星学习通九九助手', main, true)
     }
     if ($l.includes('exam-ans/mooc2/exam/exam-list?') || $l.includes('exam-ans/exam/test/examcode/examnotes?')) {//考试中转页面
         await hostCheck()
