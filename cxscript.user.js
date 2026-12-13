@@ -9,7 +9,7 @@
 // @antifeature:zh-TW payment  腳本會請求第三方收費題庫進行答題，您可以選擇付費或停用答案功能
 // @antifeature:en payment  The script will request a third-party paid question bank to answer questions. You can choose to pay or disable the answering function.
 // @namespace    申禅姌
-// @version      3.1.3
+// @version      3.1.4
 // @author       申禅姌
 // @run-at       document-end
 // @storageName  申禅姌
@@ -3839,7 +3839,7 @@
             for (let questionElement of questionsElements) {
                 let questionId = questionElement.getAttribute('data') || questionElement.querySelector('.questionId').value,
                     questionType = $d.getElementsByName('type' + questionId)[0].getAttribute('value'),
-                    tm = trim(questionElement.getElementsByClassName('mark_name')[0].innerHTML).replaceAll('\n', '').replace(/^\d+\.([\x00-\x1F\x7F]|\s)*\(.*题([\x00-\x1F\x7F]|\s)*(,|，)([\x00-\x1F\x7F]|\s)*\d*\.?\d*([\x00-\x1F\x7F]|\s)*(分|points)\)([\x00-\x1F\x7F]|\s)*/ig, ''),
+                    tm = trim(questionElement.getElementsByClassName('mark_name')[0].innerHTML).replaceAll('\n', '').replace(/^\d+\.([\x00-\x1F\x7F]|\s)*\(.*题([\x00-\x1F\x7F]|\s)*(,|，)([\x00-\x1F\x7F]|\s)*\d*\.?\d*([\x00-\x1F\x7F]|\s)*(分|points)\)([\x00-\x1F\x7F]|\s)*(标记([\x00-\x1F\x7F]|\s)+)?/ig, ''),
                     question = { 'tm': tm, 'questionId': questionId, 'questionType': questionType };
                 if ($w.left < 1) {
                     addLog('剩余答题次数不足，考试已暂停，请先<a href="' + host + '?token=' + token + '#2" target="_blank">点我充值</a>（充值后60秒内继续，如果没有继续，请刷新页面）', 'red');
