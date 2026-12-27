@@ -9,7 +9,7 @@
 // @antifeature:zh-TW payment  腳本會請求第三方收費題庫進行答題，您可以選擇付費或停用答案功能
 // @antifeature:en payment  The script will request a third-party paid question bank to answer questions. You can choose to pay or disable the answering function.
 // @namespace    申禅姌
-// @version      3.1.5
+// @version      3.1.6
 // @author       申禅姌
 // @run-at       document-end
 // @storageName  申禅姌
@@ -2496,6 +2496,10 @@
                     }
                     return encData;
                 };
+            if (detailResult.status != 200) {
+                detailUrl = $siteHost + '/mooc-ans/mycourse/studentstudycourselist?courseId=' + courseId + '&clazzid=' + classId + '&mooc2=1'
+                detailResult = await request({ 'url': detailUrl })
+            }
             $d.getElementById('detail').innerHTML = detailResult.responseText;
             if (GM_getValue('doRenwu', false)) {
                 logs.addLog('开始查询任务引擎');
@@ -2627,6 +2631,7 @@
                 }
             }
             let getPoint = point()
+            let onlyOld = false
             loopPoint:
             while (1) {
                 let g = getPoint.next();
@@ -2658,8 +2663,13 @@
                             await sleep(500);
                         }
                         await sleep($n(1, 4));
-                        let cardUrl = '/knowledge/cards?clazzid=' + classId + '&courseid=' + courseId + '&knowledgeid=' + chapterId + '&num=' + page + '&ut=s&cpi=' + cpi + '&v=20160407-1',
-                            Referer = $siteHost + '/mycourse/studentstudy?chapterId=' + chapterId + '&courseId=' + courseId + '&clazzid=' + classId + '&cpi=' + cpi + '&enc=' + randomString() + '&mooc2=1&openc=' + randomString();
+                        let cardUrl
+                        if (onlyOld) {
+                            cardUrl = '/mooc-ans/knowledge/cards?clazzid=' + classId + '&courseid=' + courseId + '&knowledgeid=' + chapterId + '&num=' + page + '&ut=s&cpi=' + cpi + '&v=2025-0424-1038-3'
+                        } else {
+                            cardUrl = '/knowledge/cards?clazzid=' + classId + '&courseid=' + courseId + '&knowledgeid=' + chapterId + '&num=' + page + '&ut=s&cpi=' + cpi + '&v=2025-0424-1038-3'
+                        }
+                        let Referer = $siteHost + '/mycourse/studentstudy?chapterId=' + chapterId + '&courseId=' + courseId + '&clazzid=' + classId + '&cpi=' + cpi + '&enc=' + randomString() + '&mooc2=1&openc=' + randomString();
                         cardResult = await request({
                             'headers': {
                                 'Referer': Referer
@@ -2669,6 +2679,19 @@
                         page++;
                         if (!cardResult) {
                             continue loopPoint;
+                        }
+                        if (cardResult.status != 200 && !onlyOld) {
+                            cardUrl = '/mooc-ans/knowledge/cards?clazzid=' + classId + '&courseid=' + courseId + '&knowledgeid=' + chapterId + '&num=' + page + '&ut=s&cpi=' + cpi + '&v=2025-0424-1038-3'
+                            cardResult = await request({
+                                'headers': {
+                                    'Referer': Referer
+                                },
+                                'url': cardUrl
+                            });
+                            if (!cardResult) {
+                                continue loopPoint;
+                            }
+                            onlyOld = true
                         }
                         if (cardResult.responseText.includes('mArg = $mArg;')) {
                             await sleep(1);
